@@ -93,6 +93,8 @@ class ClientController extends Controller
             'client_type' => 'required|in:'.implode(',', self::CLIENT_TYPES),
             'marketing_partner_id' => 'nullable|exists:marketing_partners,id',
             'eims_monthly' => 'nullable|numeric|min:0|max:99999999.99',
+            'username' => 'nullable|string|max:255',
+            'password' => 'nullable|string|max:255',
         ]);
 
         Client::create($validated);
@@ -146,6 +148,7 @@ class ClientController extends Controller
 
         return Inertia::render('Clients/Edit', [
             'client' => $client,
+            'hasPassword' => $client->hasPassword(),
             'categories' => $categories,
             'marketingPartners' => $marketingPartners,
         ]);
@@ -165,7 +168,14 @@ class ClientController extends Controller
             'client_type' => 'required|in:'.implode(',', self::CLIENT_TYPES),
             'marketing_partner_id' => 'nullable|exists:marketing_partners,id',
             'eims_monthly' => 'nullable|numeric|min:0|max:99999999.99',
+            'username' => 'nullable|string|max:255',
+            'password' => 'nullable|string|max:255',
         ]);
+
+        // A blank password keeps the saved one.
+        if (blank($validated['password'] ?? null)) {
+            unset($validated['password']);
+        }
 
         $client->update($validated);
 

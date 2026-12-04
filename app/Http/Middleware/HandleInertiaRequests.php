@@ -34,6 +34,7 @@ class HandleInertiaRequests extends Middleware
             'auth' => [
                 'user' => $request->user(),
                 'canApprove' => (bool) $request->user()?->canApproveBills(),
+                'canViewClientCredentials' => (bool) $request->user()?->canViewClientCredentials(),
             ],
             'currency' => [
                 'symbol' => config('app.currency.symbol'),

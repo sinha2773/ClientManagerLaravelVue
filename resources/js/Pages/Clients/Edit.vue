@@ -157,6 +157,31 @@
                                     />
                                     <InputError class="mt-2" :message="form.errors.eims_monthly" />
                                 </div>
+
+                                <div>
+                                    <InputLabel for="username" value="Username" />
+                                    <TextInput
+                                        id="username"
+                                        v-model="form.username"
+                                        type="text"
+                                        class="mt-1 block w-full"
+                                        autocomplete="off"
+                                    />
+                                    <InputError :message="form.errors.username" class="mt-2" />
+                                </div>
+
+                                <div>
+                                    <InputLabel for="password" value="Password" />
+                                    <TextInput
+                                        id="password"
+                                        v-model="form.password"
+                                        type="password"
+                                        class="mt-1 block w-full"
+                                        autocomplete="new-password"
+                                    />
+                                    <p v-if="hasPassword" class="mt-1 text-xs text-gray-500">A password is saved. Leave blank to keep it.</p>
+                                    <InputError :message="form.errors.password" class="mt-2" />
+                                </div>
                             </div>
 
                             <div>
@@ -230,7 +255,8 @@ const props = defineProps({
     marketingPartners: {
         type: Array,
         required: true
-    }
+    },
+    hasPassword: Boolean,
 });
 
 const form = useForm({
@@ -247,6 +273,8 @@ const form = useForm({
     client_type: props.client.client_type || 'private',
     marketing_partner_id: props.client.marketing_partner_id,
     eims_monthly: props.client.eims_monthly ?? '',
+    username: props.client.username ?? '',
+    password: '',
 });
 
 function submit() {

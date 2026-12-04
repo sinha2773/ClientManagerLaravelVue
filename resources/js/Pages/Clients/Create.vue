@@ -146,6 +146,30 @@
                                 />
                                 <InputError :message="form.errors.eims_monthly" class="mt-2" />
                             </div>
+
+                            <div>
+                                <InputLabel for="username" value="Username" />
+                                <TextInput
+                                    id="username"
+                                    v-model="form.username"
+                                    type="text"
+                                    class="mt-1 block w-full"
+                                    autocomplete="off"
+                                />
+                                <InputError :message="form.errors.username" class="mt-2" />
+                            </div>
+
+                            <div>
+                                <InputLabel for="password" value="Password" />
+                                <TextInput
+                                    id="password"
+                                    v-model="form.password"
+                                    type="password"
+                                    class="mt-1 block w-full"
+                                    autocomplete="new-password"
+                                />
+                                <InputError :message="form.errors.password" class="mt-2" />
+                            </div>
                         </div>
 
                         <!-- Address -->
@@ -205,6 +229,8 @@ const form = useForm({
     client_type: 'private',
     marketing_partner_id: null,
     eims_monthly: '',
+    username: '',
+    password: '',
 });
 
 const submit = () => {

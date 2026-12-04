@@ -83,6 +83,15 @@ class User extends Authenticatable
     }
 
     /**
+     * Check if user can see client usernames and passwords.
+     * Any role other than account manager or approver is denied.
+     */
+    public function canViewClientCredentials(): bool
+    {
+        return $this->canManageBills();
+    }
+
+    /**
      * Bills created by this user
      */
     public function createdBills(): HasMany

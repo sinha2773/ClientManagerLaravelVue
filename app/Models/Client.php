@@ -23,7 +23,22 @@ class Client extends Model
         'client_type',
         'marketing_partner_id',
         'eims_monthly',
+        'username',
+        'password',
     ];
+
+    protected $hidden = [
+        'password',
+    ];
+
+    protected $casts = [
+        'password' => 'encrypted',
+    ];
+
+    public function hasPassword(): bool
+    {
+        return $this->getRawOriginal('password') !== null;
+    }
 
     public function category(): BelongsTo
     {

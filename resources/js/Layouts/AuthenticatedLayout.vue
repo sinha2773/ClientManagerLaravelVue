@@ -15,6 +15,7 @@ const isServicesActive = computed(() => {
            page.props.route?.current('settings.marketing-partners.*') ||
            page.props.route?.current('settings.providers.*') ||
            page.props.route?.current('clients.*') ||
+           page.props.route?.current('client-credentials.*') ||
            page.props.route?.current('domains.*') ||
            page.props.route?.current('hosting-services.*') ||
            page.props.route?.current('ssl-certificates.*');
@@ -104,6 +105,12 @@ const servicesButtonClasses = computed(() => {
                                                 :href="route('clients.index')"
                                             >
                                                 Clients
+                                            </DropdownLink>
+                                            <DropdownLink
+                                                v-if="$page.props.auth.canViewClientCredentials"
+                                                :href="route('client-credentials.index')"
+                                            >
+                                                Super Admin Pass
                                             </DropdownLink>
                                             <DropdownLink
                                                 :href="route('domains.index')"
@@ -289,6 +296,13 @@ const servicesButtonClasses = computed(() => {
                                     :active="route().current('clients.*')"
                                 >
                                     Clients
+                                </ResponsiveNavLink>
+                                <ResponsiveNavLink
+                                    v-if="$page.props.auth.canViewClientCredentials"
+                                    :href="route('client-credentials.index')"
+                                    :active="route().current('client-credentials.*')"
+                                >
+                                    Super Admin Pass
                                 </ResponsiveNavLink>
                                 <ResponsiveNavLink
                                     :href="route('domains.index')"

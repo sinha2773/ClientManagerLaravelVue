@@ -4,6 +4,7 @@ use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\BillController;
 use App\Http\Controllers\ClientCategoryController;
 use App\Http\Controllers\ClientController;
+use App\Http\Controllers\ClientCredentialController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DomainController;
 use App\Http\Controllers\EmployeeController;
@@ -38,7 +39,12 @@ Route::middleware(['auth', 'verified', 'active'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/activity-logs', [ActivityLogController::class, 'index'])->name('activity-logs.index');
 
-    // Client routes
+    // Client routes (credentials first, so /clients/{client} does not catch them)
+    Route::get('/clients/super-admin-pass', [ClientCredentialController::class, 'index'])
+        ->name('client-credentials.index');
+    Route::post('/clients/{client}/password', [ClientCredentialController::class, 'reveal'])
+        ->middleware('throttle:60,1')
+        ->name('client-credentials.reveal');
     Route::resource('clients', ClientController::class);
 
     // Domain routes

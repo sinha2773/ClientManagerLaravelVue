@@ -8,6 +8,7 @@ Before working on a module, read its doc instead of scanning the codebase. Open 
 
 | Module | Doc |
 | --- | --- |
+| Clients and Super Admin Pass | [docs/CLIENTS_MODULE.md](docs/CLIENTS_MODULE.md) |
 | Bills (`/bills`) | [docs/BILLS_MODULE.md](docs/BILLS_MODULE.md) |
 | Domains, hosting, SSL | [docs/SERVICES_MODULE.md](docs/SERVICES_MODULE.md) |
 
@@ -20,6 +21,7 @@ When you change a module, update its doc in the same change. When you learn a mo
 - **Roles:** `users.user_type` is `account_manager` or `approver`. `User::canApproveBills()` means an active approver.
 - **Inactive users:** users with `is_active = false` cannot log in. The `active` middleware on the main route group also signs them out mid-session.
 - **Approver-only:** deleting clients, domains, hosting, SSL and bills. Pages hide these buttons using the shared Inertia prop `auth.canApprove`, and controllers return 403.
+- **Client passwords:** only account managers and approvers can view them (`User::canViewClientCredentials()`). A new role is denied by default.
 - **Open to every user:** Employees, Payroll and Settings have no role checks. This was a deliberate decision.
 
 ## Commands
