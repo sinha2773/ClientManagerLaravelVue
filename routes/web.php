@@ -64,6 +64,8 @@ Route::middleware(['auth', 'verified', 'active'])->group(function () {
         ->name('bills.approve');
     Route::patch('/bills/{bill}/payment', [BillController::class, 'updatePayment'])
         ->name('bills.update-payment');
+    Route::get('/bills/{bill}/attachment', [BillController::class, 'downloadAttachment'])
+        ->name('bills.attachment');
 
     // User Management routes
     Route::resource('user-management', UserManagementController::class);

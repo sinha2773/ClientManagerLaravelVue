@@ -62,7 +62,7 @@
                                 <h2 class="text-sm font-semibold uppercase text-gray-500">Invoice Details</h2>
                                 <dl class="mt-2 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
                                     <dt class="text-gray-500">Service Type</dt>
-                                    <dd class="text-right font-medium text-gray-900">{{ formatServiceType(bill.service_type) }}</dd>
+                                    <dd class="text-right font-medium text-gray-900">{{ formatServiceType(bill.service_type) }}<span v-if="bill.is_manual"> (Manual)</span></dd>
                                     <dt class="text-gray-500">Academic Year</dt>
                                     <dd class="text-right font-medium text-gray-900">{{ bill.academic_year || '-' }}</dd>
                                     <template v-if="bill.service_type !== 'eims_fee'">
@@ -272,21 +272,31 @@
                 <!-- EIMS Fee Details -->
                 <div v-if="bill.service_type === 'eims_fee'" class="bg-white overflow-hidden shadow-sm sm:rounded-lg no-print">
                     <div class="p-6">
-                        <h3 class="text-lg font-medium text-gray-900 mb-4">EIMS Fee Details</h3>
+                        <h3 class="text-lg font-medium text-gray-900 mb-4">
+                            EIMS Fee Details
+                            <span v-if="bill.is_manual" class="ml-2 inline-flex items-center rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-medium text-amber-800">Manual</span>
+                        </h3>
+                        <div v-if="bill.is_manual" class="mb-6 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+                            The amount was entered manually.
+                            <template v-if="bill.manual_attachment_path">
+                                Attached invoice:
+                                <a :href="route('bills.attachment', bill.id)" target="_blank" class="font-medium text-indigo-700 underline hover:text-indigo-900">{{ bill.manual_attachment_name }}</a>
+                            </template>
+                        </div>
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                             <div v-if="service" class="bg-gray-50 p-4 rounded-lg">
                                 <label class="block text-sm font-medium text-gray-700 mb-2">Domain</label>
                                 <p class="text-lg font-semibold text-gray-900">{{ service.name }}</p>
                             </div>
-                            <div class="bg-blue-50 p-4 rounded-lg">
+                            <div v-if="!bill.is_manual" class="bg-blue-50 p-4 rounded-lg">
                                 <label class="block text-sm font-medium text-gray-700 mb-2">Total Students</label>
                                 <p class="text-3xl font-bold text-blue-900">{{ bill.total_students }}</p>
                             </div>
-                            <div class="bg-gray-50 p-4 rounded-lg">
+                            <div v-if="!bill.is_manual" class="bg-gray-50 p-4 rounded-lg">
                                 <label class="block text-sm font-medium text-gray-700 mb-2">Monthly EIMS Fee</label>
                                 <p class="text-lg font-semibold text-gray-900">Tk {{ Number(bill.eims_monthly || 0).toFixed(2) }}</p>
                             </div>
-                            <div class="bg-gray-50 p-4 rounded-lg">
+                            <div v-if="!bill.is_manual" class="bg-gray-50 p-4 rounded-lg">
                                 <label class="block text-sm font-medium text-gray-700 mb-2">Discount</label>
                                 <p class="text-lg font-semibold text-gray-900">Tk {{ Number(bill.discount || 0).toFixed(2) }}</p>
                             </div>
@@ -429,7 +439,7 @@ const formattedBillingMonths = computed(() => {
 })
 
 const invoiceSubtotal = computed(() => {
-    if (props.bill.service_type === 'eims_fee') {
+    if (props.bill.service_type === 'eims_fee' && !props.bill.is_manual) {
         return invoiceLineItems.value.reduce((total, item) => total + Number(item.amount || 0), 0)
     }
 
@@ -437,6 +447,18 @@ const invoiceSubtotal = computed(() => {
 })
 
 const invoiceLineItems = computed(() => {
+    if (props.bill.service_type === 'eims_fee' && props.bill.is_manual) {
+        return [
+            {
+                description: props.bill.description || 'EIMS Monthly Student Fee',
+                meta: ['Manual invoice', props.bill.manual_invoice, formattedBillingMonths.value].filter(Boolean).join(' · '),
+                quantity: 1,
+                rate: Number(props.bill.amount || 0),
+                amount: Number(props.bill.amount || 0),
+            },
+        ]
+    }
+
     if (props.bill.service_type === 'eims_fee') {
         const students = Number(props.bill.total_students || 0)
         const months = props.bill.billing_months?.length || 0

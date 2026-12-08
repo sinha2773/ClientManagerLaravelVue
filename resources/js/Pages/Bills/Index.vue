@@ -157,6 +157,9 @@
                                                 :class="getServiceTypeClass(bill.service_type)">
                                                 {{ formatServiceType(bill.service_type) }}
                                             </span>
+                                            <span v-if="bill.is_manual" class="ml-1 inline-flex items-center rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-medium text-amber-800">
+                                                Manual
+                                            </span>
                                         </td>
                                         <td data-label="Academic Year" class="px-3 py-4 text-sm text-gray-900">
                                             {{ bill.academic_year || '-' }}

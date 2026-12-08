@@ -14,6 +14,9 @@ class Bill extends Model
     protected $fillable = [
         'bill_number',
         'manual_invoice',
+        'is_manual',
+        'manual_attachment_path',
+        'manual_attachment_name',
         'client_id',
         'service_type',
         'service_id',
@@ -47,6 +50,7 @@ class Bill extends Model
         'eims_monthly' => 'decimal:2',
         'discount' => 'decimal:2',
         'adjust_with_salary' => 'boolean',
+        'is_manual' => 'boolean',
         'due_date' => 'date',
         'paid_date' => 'date',
         'approved_at' => 'datetime',

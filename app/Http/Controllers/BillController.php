@@ -11,10 +11,12 @@ use App\Support\AcademicYear;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
@@ -137,10 +139,14 @@ class BillController extends Controller
             $validated['service_renewal_date'] = null;
         }
 
+        $attachment = $validated['manual_attachment'] ?? null;
+        unset($validated['manual_attachment']);
+
         $bill = Bill::create([
             ...$validated,
             'created_by' => $user->id,
         ]);
+        $this->syncManualAttachment($bill, $attachment);
 
         return redirect()->route('bills.show', $bill)->with('success', 'Bill created successfully.');
     }
@@ -245,6 +251,9 @@ class BillController extends Controller
             $validated['service_renewal_date'] = null;
         }
 
+        $attachment = $validated['manual_attachment'] ?? null;
+        unset($validated['manual_attachment']);
+
         DB::transaction(function () use ($bill, $validated): void {
             $oldRenewal = $bill->service_renewal_date?->toDateString();
             $wasFullyPaid = $bill->payment_status === 'paid';
@@ -256,6 +265,7 @@ class BillController extends Controller
                 $this->syncRenewedService($bill, $oldRenewal);
             }
         });
+        $this->syncManualAttachment($bill, $attachment);
 
         return redirect()->route('bills.show', $bill)->with('success', 'Bill updated successfully.');
     }
@@ -279,6 +289,9 @@ class BillController extends Controller
                 $this->syncRenewedService($bill, $oldRenewal);
             }
         });
+        if ($bill->manual_attachment_path) {
+            Storage::disk('local')->delete($bill->manual_attachment_path);
+        }
 
         return redirect()->route('bills.index')->with('success', 'Bill deleted successfully.');
     }
@@ -338,6 +351,22 @@ class BillController extends Controller
         $bill->updatePaymentStatus();
 
         return back()->with('success', 'Payment status updated successfully.');
+    }
+
+    /**
+     * Download a manual bill's attached invoice
+     */
+    public function downloadAttachment(Bill $bill)
+    {
+        if (! Auth::user()->canManageBills()) {
+            abort(403, 'Unauthorized to view bill attachments.');
+        }
+
+        if (! $bill->manual_attachment_path || ! Storage::disk('local')->exists($bill->manual_attachment_path)) {
+            abort(404);
+        }
+
+        return Storage::disk('local')->response($bill->manual_attachment_path, $bill->manual_attachment_name);
     }
 
     public function fetchStudentSummary(Request $request)
@@ -495,6 +524,19 @@ class BillController extends Controller
             $rules['service_renewal_date'] = $request->user()->canApproveBills()
                 ? 'required|date'
                 : 'nullable|date';
+        } elseif ($request->boolean('is_manual')) {
+            // Manual EIMS bill: the amount is typed in and backed by an attached invoice.
+            $rules['service_id'] = 'required|integer|exists:domains,id';
+            $rules['is_manual'] = 'boolean';
+            $rules['manual_attachment'] = [
+                Rule::requiredIf(! $bill?->manual_attachment_path),
+                'nullable',
+                'file',
+                'mimes:pdf,jpg,jpeg,png',
+                'max:5120',
+            ];
+            $rules['billing_months'] = 'nullable|array';
+            $rules['billing_months.*'] = 'required|string|date_format:Y-m';
         } else {
             $rules['service_id'] = 'required|integer|exists:domains,id';
             $rules['total_students'] = 'required|integer|min:1';
@@ -515,9 +557,26 @@ class BillController extends Controller
 
         $validated = $request->validate($rules);
 
+        $validated['is_manual'] = ($validated['service_type'] ?? null) === 'eims_fee'
+            && $request->boolean('is_manual');
+
         if (($validated['service_type'] ?? null) === 'eims_fee') {
             $this->validateService('domain', (int) $validated['service_id'], (int) $validated['client_id']);
             $validated['discount'] = $validated['discount'] ?? 0;
+        }
+
+        if ($validated['is_manual']) {
+            // Clear calculation inputs so a manual bill never shows stale numbers.
+            $validated = [
+                ...$validated,
+                'total_students' => null,
+                'eims_monthly' => null,
+                'discount' => 0,
+                'billing_months' => $validated['billing_months'] ?? [],
+                'student_summary_year' => null,
+                'student_grand_totals' => null,
+                'student_summary' => null,
+            ];
         }
 
         return $validated;
@@ -607,6 +666,29 @@ class BillController extends Controller
         $newDate = $latest ? Carbon::parse($latest) : $bill->service_started_date;
         if ($newDate) {
             $service->update([$field => $newDate, 'last_billing_date' => $latest ? $newDate : null]);
+        }
+    }
+
+    /**
+     * Store a new manual invoice, or remove the old one once the bill is no longer manual.
+     */
+    private function syncManualAttachment(Bill $bill, ?UploadedFile $file): void
+    {
+        $oldPath = $bill->manual_attachment_path;
+
+        if ($bill->is_manual && $file) {
+            $bill->update([
+                'manual_attachment_path' => $file->store('bill-attachments', 'local'),
+                'manual_attachment_name' => $file->getClientOriginalName(),
+            ]);
+        } elseif (! $bill->is_manual && $oldPath) {
+            $bill->update(['manual_attachment_path' => null, 'manual_attachment_name' => null]);
+        } else {
+            return;
+        }
+
+        if ($oldPath) {
+            Storage::disk('local')->delete($oldPath);
         }
     }
 

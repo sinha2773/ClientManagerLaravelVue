@@ -38,6 +38,8 @@ The `edit` and `show` actions pass the whole `Bill` model, so a new column reach
 | `manual_invoice` | string, nullable, max 255 | Free text. Optional, and not required to be unique. Empty input is stored as `NULL`. |
 | `adjust_with_salary` | boolean, default `0` | Checkbox "Adjust with Salary?": `1` = Yes, `0` = No |
 | `service_type` | enum | `domain`, `hosting`, `ssl_certificate`, `eims_fee` |
+| `is_manual` | boolean, default `0` | EIMS only. The amount is typed in instead of calculated, and an attachment is required. |
+| `manual_attachment_path`, `manual_attachment_name` | string, nullable | The manual invoice file, stored on the private `local` disk under `bill-attachments/` |
 | `service_id` | int | Points at the table for `service_type`. For `eims_fee` it is a domain id. |
 | `service_started_date`, `service_renewal_date` | date | `NULL` for `eims_fee` |
 | `academic_year` | string | Required. Options come from `App\Support\AcademicYear`. |
@@ -67,5 +69,11 @@ Checked in the controller through `User::canManageBills()` and `User::canApprove
 - **Renewal period:** the first bill for a service takes a manually entered start date, and later bills start at the previous bill's renewal date. Renewal defaults to one year later. An approver's submitted dates override all of this, and the renewal date must still be after the started date. See `normalizeServicePeriod()` and `billingPeriods()`.
 - **Renewing a service:** a bill renews its service only once it is both paid and approved, and only once (`Bill::renewService()`, `service_renewed_at`). Editing the renewal date of an already renewed bill updates the service through `syncRenewedService()`.
 - **EIMS amount:** the forms calculate `students × monthly fee × months − discount`, floored at 0.
+- **Manual EIMS bills:** ticking "Manual bill" hides the students, fee and discount inputs and makes billing months optional. The typed amount is saved, and an attachment (PDF, JPG or PNG, max 5 MB) is required on create, or on edit if none is saved yet.
+  - **Cleared fields:** saving as manual clears `total_students`, `eims_monthly`, `discount` and the student summary, so stale numbers never show.
+  - **Attachment lifecycle:** a new upload replaces the old file. Unticking Manual, or deleting the bill, deletes the file.
+  - **Viewing the file:** files are not public. `GET /bills/{bill}/attachment` (`bills.attachment`) serves them to account managers and approvers.
+  - **Edit form upload:** uploading on the edit form sends a POST with `_method: patch`, because files can't be sent with a real PATCH.
+  - **Where Manual shows:** the bills list shows a Manual badge, and the bill page shows the attachment link and a single invoice line for the typed amount.
 - **Dates in forms:** the model serializes dates as ISO datetimes, which a date input cannot display, so `Edit.vue` passes them through `toDateInput()`.
 - **Due date rules:** it must be today or later when creating a bill. Editing allows past dates, so an overdue bill can still be saved.

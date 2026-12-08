@@ -150,10 +150,39 @@
                         <!-- EIMS Fee Fields -->
                         <div v-if="form.service_type === 'eims_fee'" class="space-y-4 p-4 bg-blue-50 border border-blue-200 rounded-md">
                             <div class="flex items-center justify-between gap-4">
-                                <h3 class="font-medium text-blue-900">EIMS Fee Details</h3>
-                                <SecondaryButton type="button" :disabled="!form.client_id || !form.service_id" @click="openStudentSummaryModal">
+                                <h3 class="font-medium text-blue-900">
+                                    EIMS Fee Details
+                                    <span v-if="form.is_manual" class="ml-2 inline-flex items-center rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-medium text-amber-800">Manual</span>
+                                </h3>
+                                <SecondaryButton v-if="!form.is_manual" type="button" :disabled="!form.client_id || !form.service_id" @click="openStudentSummaryModal">
                                     Fetch Student Summary
                                 </SecondaryButton>
+                            </div>
+
+                            <label for="is_manual" class="flex items-start gap-2">
+                                <Checkbox id="is_manual" v-model:checked="form.is_manual" class="mt-0.5" />
+                                <span class="text-sm text-gray-700">
+                                    <span class="font-medium text-gray-900">Manual bill</span>
+                                    Enter the amount yourself and attach the invoice instead of calculating from students and months.
+                                </span>
+                            </label>
+
+                            <div v-if="form.is_manual">
+                                <InputLabel for="manual_attachment" value="Invoice Attachment (PDF, JPG or PNG, max 5 MB)" />
+                                <input
+                                    id="manual_attachment"
+                                    type="file"
+                                    accept=".pdf,.jpg,.jpeg,.png"
+                                    class="mt-1 block w-full text-sm text-gray-700 file:mr-3 file:rounded-md file:border-0 file:bg-indigo-50 file:px-3 file:py-2 file:text-sm file:font-medium file:text-indigo-700 hover:file:bg-indigo-100"
+                                    :required="!bill.manual_attachment_path"
+                                    @input="form.manual_attachment = $event.target.files[0] || null"
+                                />
+                                <p v-if="bill.manual_attachment_path" class="mt-1 text-xs text-gray-600">
+                                    Current file:
+                                    <a :href="route('bills.attachment', bill.id)" target="_blank" class="font-medium text-indigo-600 hover:text-indigo-900">{{ bill.manual_attachment_name }}</a>.
+                                    Choose a new file only to replace it.
+                                </p>
+                                <InputError :message="form.errors.manual_attachment" class="mt-2" />
                             </div>
 
                             <div>
@@ -174,6 +203,7 @@
                                 <InputError :message="form.errors.service_id" class="mt-2" />
                             </div>
                             
+                            <template v-if="!form.is_manual">
                             <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
                                 <div>
                                     <InputLabel for="eims_monthly" value="Monthly EIMS Fee" />
@@ -222,16 +252,17 @@
                                 />
                                 <InputError :message="form.errors.total_students" class="mt-2" />
                             </div>
+                            </template>
 
                             <div>
-                                <InputLabel for="billing_months" value="Billing Months" />
+                                <InputLabel for="billing_months" :value="form.is_manual ? 'Billing Months (Optional)' : 'Billing Months'" />
                                 <select
                                     id="billing_months"
                                     v-model="form.billing_months"
                                     multiple
                                     size="10"
                                     class="mt-1 block w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm"
-                                    required
+                                    :required="!form.is_manual"
                                 >
                                     <option v-for="month in billingMonthOptions" :key="month.value" :value="month.value">
                                         {{ month.label }}
@@ -395,6 +426,8 @@ const form = useForm({
     notes: props.bill.notes || '',
     manual_invoice: props.bill.manual_invoice || '',
     adjust_with_salary: Boolean(props.bill.adjust_with_salary),
+    is_manual: Boolean(props.bill.is_manual),
+    manual_attachment: null,
     total_students: props.bill.total_students || '',
     eims_monthly: props.bill.eims_monthly || '',
     discount: props.bill.discount || '',
@@ -582,7 +615,14 @@ const formatServiceType = (type) => {
 }
 
 const submit = () => {
-    form.patch(route('bills.update', props.bill.id))
+    // Files only travel as multipart POST, so spoof PATCH when one is attached.
+    if (form.manual_attachment) {
+        form.transform((data) => ({ ...data, _method: 'patch' }))
+            .post(route('bills.update', props.bill.id), { forceFormData: true })
+        return
+    }
+
+    form.transform((data) => data).patch(route('bills.update', props.bill.id))
 }
 
 const previousRenewal = computed(() => props.billingPeriods[`${form.client_id}:${form.service_type}:${form.service_id}`] || '')
@@ -593,7 +633,7 @@ watch(() => form.service_started_date, (value) => {
 })
 
 watch(calculatedEimsAmount, (amount) => {
-    if (form.service_type === 'eims_fee') {
+    if (form.service_type === 'eims_fee' && !form.is_manual) {
         form.amount = amount.toFixed(2)
     }
 })
