@@ -12,6 +12,18 @@ Last updated: 2026-11-04
 
 Date permission tests are in `tests/Feature/ServiceDateAuthorizationTest.php`.
 
+## Pickers
+
+- **Domain forms:** the create and edit forms pick the client with `SearchableSelect`, which matches on name and short name.
+- **Hosting and SSL forms:** these pick the domain with `SearchableSelect`, which matches on domain name and client name. The options come from `Domain::pickerOptions()`.
+
+## Providers (hosting and SSL)
+
+- **Required:** `provider_id` is required unless the record already has a `provider` name. The database column `provider` is NOT NULL, so a missing provider used to crash with a 500 error.
+- **Name kept in sync:** on save, `provider` is always set from the chosen `provider_id`, so changing the provider on edit updates the stored name.
+- **Older records:** records that only have a `provider` name and no `provider_id` can still be saved without picking one.
+- **Tests:** these rules are covered by `tests/Feature/ServiceProviderTest.php`.
+
 ## Date permissions
 
 | Action | Account manager | Approver |

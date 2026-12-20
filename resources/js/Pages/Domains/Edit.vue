@@ -16,21 +16,16 @@
                             <!-- Client -->
                             <div>
                                 <InputLabel for="client_id" value="Client" />
-                                <select
+                                <SearchableSelect
                                     id="client_id"
                                     v-model="form.client_id"
-                                    class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
+                                    :options="clients"
+                                    :search-keys="['short_name']"
+                                    hint-key="short_name"
+                                    placeholder="Type a client name to search"
                                     required
-                                >
-                                    <option value="">Select a client</option>
-                                    <option
-                                        v-for="client in clients"
-                                        :key="client.id"
-                                        :value="client.id"
-                                    >
-                                        {{ client.name }}
-                                    </option>
-                                </select>
+                                    required-message="Please select a client from the list."
+                                />
                                 <InputError :message="form.errors.client_id" class="mt-2" />
                             </div>
 
@@ -197,6 +192,7 @@ import InputError from '@/Components/InputError.vue';
 import InputLabel from '@/Components/InputLabel.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import TextInput from '@/Components/TextInput.vue';
+import SearchableSelect from '@/Components/SearchableSelect.vue';
 import { ref } from 'vue';
 import { toDateInput } from '@/utils/servicePeriod.js';
 

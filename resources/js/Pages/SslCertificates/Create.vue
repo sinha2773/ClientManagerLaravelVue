@@ -16,21 +16,16 @@
                             <!-- Domain -->
                             <div>
                                 <InputLabel for="domain_id" value="Domain" />
-                                <select
+                                <SearchableSelect
                                     id="domain_id"
                                     v-model="form.domain_id"
-                                    class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
+                                    :options="domains"
+                                    :search-keys="['client_name']"
+                                    hint-key="client_name"
+                                    placeholder="Type a domain or client name to search"
                                     required
-                                >
-                                    <option value="">Select a domain</option>
-                                    <option
-                                        v-for="domain in domains"
-                                        :key="domain.id"
-                                        :value="domain.id"
-                                    >
-                                        {{ domain.name }}
-                                    </option>
-                                </select>
+                                    required-message="Please select a domain from the list."
+                                />
                                 <InputError :message="form.errors.domain_id" class="mt-2" />
                             </div>
 
@@ -40,9 +35,10 @@
                                 <select
                                     id="provider_id"
                                     v-model="form.provider_id"
+                                    :required="!form.provider"
                                     class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
                                 >
-                                    <option :value="null">Select a provider</option>
+                                    <option value="">Select a provider</option>
                                     <option
                                         v-for="provider in providers"
                                         :key="provider.id"
@@ -184,6 +180,7 @@ import InputError from '@/Components/InputError.vue';
 import InputLabel from '@/Components/InputLabel.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import TextInput from '@/Components/TextInput.vue';
+import SearchableSelect from '@/Components/SearchableSelect.vue';
 import { addOneYear } from '@/utils/servicePeriod.js';
 import { watch } from 'vue';
 
@@ -197,7 +194,7 @@ const defaultIssueDate = new Date().toISOString().split('T')[0];
 const form = useForm({
     domain_id: '',
     provider: '',
-    provider_id: null,
+    provider_id: '',
     type: '',
     issue_date: defaultIssueDate,
     expiry_date: addOneYear(defaultIssueDate),

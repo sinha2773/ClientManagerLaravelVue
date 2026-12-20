@@ -40,7 +40,7 @@ npm run build
 - `routes/web.php`: all routes
 - `app/Http/Controllers/`: one controller per module; validation lives in the controller
 - `resources/js/Pages/<Module>/`: Inertia pages (`Index`, `Create`, `Edit`, `Show`)
-- `resources/js/Components/`: shared inputs (`TextInput`, `Checkbox`, `InputLabel`, `InputError`)
+- `resources/js/Components/`: shared inputs (`TextInput`, `Checkbox`, `InputLabel`, `InputError`). `SearchableSelect` is a select2-style type-to-filter dropdown with clear and arrow buttons. It is used for the client picker on the domain forms and the domain picker on the hosting and SSL forms; prefer it over a plain `<select>` for long lists.
 - `resources/js/utils/`: `currency.js`, `servicePeriod.js`
 
 ## Users

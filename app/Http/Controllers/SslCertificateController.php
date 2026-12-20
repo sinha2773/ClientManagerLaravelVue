@@ -88,7 +88,7 @@ class SslCertificateController extends Controller
     public function create(Request $request)
     {
         return Inertia::render('SslCertificates/Create', [
-            'domains' => Domain::select('id', 'name')->orderBy('name')->get(),
+            'domains' => Domain::pickerOptions(),
             'providers' => Provider::orderBy('name')->get(),
             'canEditRenewal' => $request->user()->canApproveBills(),
         ]);
@@ -99,7 +99,8 @@ class SslCertificateController extends Controller
         $rules = [
             'domain_id' => 'required|exists:domains,id',
             'provider' => 'nullable|string|max:255',
-            'provider_id' => 'nullable|exists:providers,id',
+            // Older records may only have a provider name; new ones must pick a provider.
+            'provider_id' => 'required_without:provider|nullable|exists:providers,id',
             'type' => 'required|string|max:255',
             'issue_date' => 'required|date',
             'status' => 'required|in:active,inactive',
@@ -111,7 +112,9 @@ class SslCertificateController extends Controller
             ? 'required|date|after:issue_date'
             : 'nullable|date';
 
-        $validated = $request->validate($rules);
+        $validated = $request->validate($rules, [
+            'provider_id.required_without' => 'Please select a provider.',
+        ]);
 
         if (! $request->user()->canApproveBills()) {
             $validated['expiry_date'] = Carbon::parse($validated['issue_date'])
@@ -122,7 +125,8 @@ class SslCertificateController extends Controller
         $domain = Domain::findOrFail($validated['domain_id']);
         $validated['client_id'] = $domain->client_id;
 
-        if (empty($validated['provider']) && ! empty($validated['provider_id'])) {
+        // Keep the stored name in step with the chosen provider.
+        if (! empty($validated['provider_id'])) {
             $validated['provider'] = Provider::find($validated['provider_id'])->name;
         }
 
@@ -148,7 +152,7 @@ class SslCertificateController extends Controller
                 'payment_status' => $sslCertificate->payment_status,
                 'auto_renew' => $sslCertificate->auto_renew,
             ],
-            'domains' => Domain::select('id', 'name')->orderBy('name')->get(),
+            'domains' => Domain::pickerOptions(),
             'providers' => Provider::orderBy('name')->get(),
             'canEditRenewal' => $request->user()->canApproveBills(),
         ]);
@@ -159,7 +163,8 @@ class SslCertificateController extends Controller
         $rules = [
             'domain_id' => 'required|exists:domains,id',
             'provider' => 'nullable|string|max:255',
-            'provider_id' => 'nullable|exists:providers,id',
+            // Older records may only have a provider name; new ones must pick a provider.
+            'provider_id' => 'required_without:provider|nullable|exists:providers,id',
             'type' => 'required|string|max:255',
             'status' => 'required|in:active,inactive',
             'price' => 'required|numeric|min:0',
@@ -172,12 +177,15 @@ class SslCertificateController extends Controller
             $rules['expiry_date'] = 'required|date|after:issue_date';
         }
 
-        $validated = $request->validate($rules);
+        $validated = $request->validate($rules, [
+            'provider_id.required_without' => 'Please select a provider.',
+        ]);
 
         $domain = Domain::findOrFail($validated['domain_id']);
         $validated['client_id'] = $domain->client_id;
 
-        if (empty($validated['provider']) && ! empty($validated['provider_id'])) {
+        // Keep the stored name in step with the chosen provider.
+        if (! empty($validated['provider_id'])) {
             $validated['provider'] = Provider::find($validated['provider_id'])->name;
         }
 

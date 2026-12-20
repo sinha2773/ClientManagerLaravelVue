@@ -58,6 +58,23 @@ class Domain extends Model
         return $this->hasMany(Bill::class, 'service_id')->where('service_type', 'domain');
     }
 
+    /**
+     * Domains for the searchable picker, with the client name to search and show.
+     */
+    public static function pickerOptions(): array
+    {
+        return static::with('client:id,name')
+            ->select('id', 'name', 'client_id')
+            ->orderBy('name')
+            ->get()
+            ->map(fn (self $domain) => [
+                'id' => $domain->id,
+                'name' => $domain->name,
+                'client_name' => $domain->client?->name,
+            ])
+            ->all();
+    }
+
     public function isExpiringSoon()
     {
         return $this->expiry_date->diffInDays(now()) <= 30;

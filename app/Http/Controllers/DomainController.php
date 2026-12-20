@@ -80,7 +80,7 @@ class DomainController extends Controller
     public function create(Request $request)
     {
         return Inertia::render('Domains/Create', [
-            'clients' => Client::select('id', 'name')->orderBy('name')->get(),
+            'clients' => Client::select('id', 'name', 'short_name')->orderBy('name')->get(),
             'providers' => Provider::orderBy('name')->get(),
             'canEditRenewal' => $request->user()->canApproveBills(),
         ]);
@@ -130,7 +130,7 @@ class DomainController extends Controller
     {
         return Inertia::render('Domains/Edit', [
             'domain' => $domain,
-            'clients' => Client::select('id', 'name')->orderBy('name')->get(),
+            'clients' => Client::select('id', 'name', 'short_name')->orderBy('name')->get(),
             'providers' => Provider::orderBy('name')->get(),
             'canEditRenewal' => $request->user()->canApproveBills(),
         ]);
