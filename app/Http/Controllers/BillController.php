@@ -8,6 +8,7 @@ use App\Models\Domain;
 use App\Models\HostingService;
 use App\Models\SslCertificate;
 use App\Support\AcademicYear;
+use App\Support\InvoiceType;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
@@ -92,6 +93,10 @@ class BillController extends Controller
             abort(403, 'Unauthorized to create bills.');
         }
 
+        if ($request->query('service_type') === 'manual_invoice') {
+            return $this->manualInvoiceForm(clientId: $request->query('client_id'));
+        }
+
         $clients = Client::select('id', 'name', 'email', 'client_type', 'eims_monthly')->get();
         $domains = Domain::with('client:id,name,eims_monthly')->select('id', 'name', 'client_id', 'price', 'registration_date', 'expiry_date', 'last_billing_date')->get();
         $hostingServices = HostingService::with(['client', 'domain'])->select('id', 'package_name', 'client_id', 'domain_id', 'price', 'start_date', 'renewal_date', 'last_billing_date')->get();
@@ -126,8 +131,8 @@ class BillController extends Controller
 
         $validated = $this->validateBillData($request);
 
-        // Validate that the service exists and belongs to the client (only for non-EIMS Fee)
-        if ($validated['service_type'] !== 'eims_fee') {
+        // Validate that the service exists and belongs to the client (only for renewable services)
+        if (! in_array($validated['service_type'], Bill::TYPES_WITHOUT_RENEWAL, true)) {
             $service = $this->validateService($validated['service_type'], $validated['service_id'], $validated['client_id']);
             $validated = $this->normalizeServicePeriod(
                 $validated,
@@ -201,6 +206,10 @@ class BillController extends Controller
             abort(403, 'Unauthorized to edit this bill.');
         }
 
+        if ($bill->service_type === 'manual_invoice') {
+            return $this->manualInvoiceForm($bill);
+        }
+
         $clients = Client::select('id', 'name', 'email', 'eims_monthly')->get();
         $domains = Domain::with('client:id,name,eims_monthly')->select('id', 'name', 'client_id', 'price', 'registration_date', 'expiry_date', 'last_billing_date')->get();
         $hostingServices = HostingService::with(['client', 'domain'])->select('id', 'package_name', 'client_id', 'domain_id', 'price', 'start_date', 'renewal_date', 'last_billing_date')->get();
@@ -232,8 +241,8 @@ class BillController extends Controller
 
         $validated = $this->validateBillData($request, $bill);
 
-        // Validate that the service exists and belongs to the client (only for non-EIMS Fee)
-        if ($validated['service_type'] !== 'eims_fee') {
+        // Validate that the service exists and belongs to the client (only for renewable services)
+        if (! in_array($validated['service_type'], Bill::TYPES_WITHOUT_RENEWAL, true)) {
             $service = $this->validateService($validated['service_type'], $validated['service_id'], $validated['client_id']);
             $sameService = $bill->service_type === $validated['service_type']
                 && $bill->service_id === (int) $validated['service_id'];
@@ -507,7 +516,7 @@ class BillController extends Controller
     {
         $rules = [
             'client_id' => 'required|exists:clients,id',
-            'service_type' => 'required|in:domain,hosting,ssl_certificate,eims_fee',
+            'service_type' => 'required|in:domain,hosting,ssl_certificate,eims_fee,manual_invoice',
             'description' => 'required|string|max:255',
             'academic_year' => ['required', Rule::in(AcademicYear::options())],
             'amount' => 'required|numeric|min:0',
@@ -517,8 +526,12 @@ class BillController extends Controller
             'adjust_with_salary' => 'boolean',
         ];
 
-        // Service ID is required only for non-EIMS Fee types
-        if ($request->service_type !== 'eims_fee') {
+        if ($request->service_type === 'manual_invoice') {
+            // One-off invoice such as bulk SMS or ads: no service and no renewal period.
+            $rules['service_id'] = 'nullable';
+            $rules['invoice_type'] = ['required', Rule::in(array_keys(InvoiceType::LABELS))];
+            $rules['manual_attachment'] = 'nullable|file|mimes:pdf,jpg,jpeg,png|max:5120';
+        } elseif ($request->service_type !== 'eims_fee') {
             $rules['service_id'] = 'required|integer';
             $rules['service_started_date'] = 'nullable|date';
             $rules['service_renewal_date'] = $request->user()->canApproveBills()
@@ -557,8 +570,13 @@ class BillController extends Controller
 
         $validated = $request->validate($rules);
 
-        $validated['is_manual'] = ($validated['service_type'] ?? null) === 'eims_fee'
-            && $request->boolean('is_manual');
+        $isManualInvoice = $validated['service_type'] === 'manual_invoice';
+        $validated['is_manual'] = $isManualInvoice
+            || ($validated['service_type'] === 'eims_fee' && $request->boolean('is_manual'));
+        $validated['invoice_type'] = $isManualInvoice ? $validated['invoice_type'] : null;
+        if ($isManualInvoice) {
+            $validated['service_id'] = null;
+        }
 
         if (($validated['service_type'] ?? null) === 'eims_fee') {
             $this->validateService('domain', (int) $validated['service_id'], (int) $validated['client_id']);
@@ -580,6 +598,21 @@ class BillController extends Controller
         }
 
         return $validated;
+    }
+
+    /**
+     * Create or edit form for one-off invoices that have no service behind them
+     */
+    private function manualInvoiceForm(?Bill $bill = null, ?string $clientId = null)
+    {
+        return Inertia::render('Bills/ManualInvoice', [
+            'bill' => $bill,
+            'clients' => Client::select('id', 'name', 'short_name')->orderBy('name')->get(),
+            'invoiceTypes' => InvoiceType::options(),
+            'academicYears' => AcademicYear::options(),
+            'clientId' => $clientId,
+            'isApproved' => $bill !== null && $bill->status !== 'draft',
+        ]);
     }
 
     private function billingPeriods(?int $excludeBillId = null): array

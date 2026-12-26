@@ -69,6 +69,7 @@
                                     <option value="hosting">Hosting</option>
                                     <option value="ssl_certificate">SSL Certificate</option>
                                     <option value="eims_fee">EIMS Fees</option>
+                                    <option value="manual_invoice">Manual Invoice</option>
                                 </select>
                             </div>
                             <div>
@@ -155,7 +156,7 @@
                                         <td data-label="Service" class="px-3 py-4 text-sm text-gray-900">
                                             <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium"
                                                 :class="getServiceTypeClass(bill.service_type)">
-                                                {{ formatServiceType(bill.service_type) }}
+                                                {{ bill.invoice_type_label || formatServiceType(bill.service_type) }}
                                             </span>
                                             <span v-if="bill.is_manual" class="ml-1 inline-flex items-center rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-medium text-amber-800">
                                                 Manual
@@ -163,7 +164,7 @@
                                         </td>
                                         <td data-label="Academic Year" class="px-3 py-4 text-sm text-gray-900">
                                             {{ bill.academic_year || '-' }}
-                                            <template v-if="bill.service_type !== 'eims_fee'">
+                                            <template v-if="!['eims_fee', 'manual_invoice'].includes(bill.service_type)">
                                                 <div class="mt-1 text-xs text-gray-500">
                                                     Start: {{ bill.service_started_date ? formatDate(bill.service_started_date) : '-' }}
                                                 </div>
@@ -333,7 +334,8 @@ const formatServiceType = (type) => {
         domain: 'Domain',
         hosting: 'Hosting',
         ssl_certificate: 'SSL Certificate',
-        eims_fee: 'EIMS Fees'
+        eims_fee: 'EIMS Fees',
+        manual_invoice: 'Manual Invoice'
     }
     return types[type] || type
 }
@@ -372,7 +374,8 @@ const getServiceTypeClass = (type) => {
         domain: 'bg-blue-100 text-blue-800',
         hosting: 'bg-green-100 text-green-800',
         ssl_certificate: 'bg-purple-100 text-purple-800',
-        eims_fee: 'bg-indigo-100 text-indigo-800'
+        eims_fee: 'bg-indigo-100 text-indigo-800',
+        manual_invoice: 'bg-sky-100 text-sky-800'
     }
     return classes[type] || 'bg-gray-100 text-gray-800'
 }

@@ -35,6 +35,7 @@
                                 </div>
                                 <div>
                                     <h3 class="text-lg font-medium text-gray-900">{{ user.name }}</h3>
+                                    <p v-if="user.designation" class="text-sm text-gray-700">{{ user.designation }}</p>
                                     <p class="text-sm text-gray-500">{{ user.email }}</p>
                                     <div class="mt-2 flex items-center space-x-4">
                                         <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium"

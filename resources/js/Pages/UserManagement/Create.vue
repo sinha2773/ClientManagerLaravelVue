@@ -27,6 +27,23 @@
                             <InputError :message="form.errors.name" class="mt-2" />
                         </div>
 
+                        <!-- Designation -->
+                        <div>
+                            <InputLabel for="designation" value="Designation (Optional)" />
+                            <TextInput
+                                id="designation"
+                                v-model="form.designation"
+                                type="text"
+                                class="mt-1 block w-full"
+                                maxlength="255"
+                                placeholder="e.g. Accounts Manager"
+                            />
+                            <InputError :message="form.errors.designation" class="mt-2" />
+                            <p class="mt-1 text-sm text-gray-500">
+                                Shown next to the name under "Prepared By" on invoices.
+                            </p>
+                        </div>
+
                         <!-- Email -->
                         <div>
                             <InputLabel for="email" value="Email Address" />
@@ -134,6 +151,7 @@ import Checkbox from '@/Components/Checkbox.vue'
 
 const form = useForm({
     name: '',
+    designation: '',
     email: '',
     user_type: '',
     password: '',

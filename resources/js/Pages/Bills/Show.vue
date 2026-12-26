@@ -31,7 +31,7 @@
         <div class="py-12">
             <div class="page-container space-y-6">
                 <div class="invoice-print-area bg-white overflow-hidden shadow-sm sm:rounded-lg">
-                    <div class="p-8">
+                    <div class="invoice-body flex flex-col p-8">
                         <div class="flex flex-col gap-6 border-b border-gray-200 pb-6 sm:flex-row sm:items-start sm:justify-between">
                             <div>
                                 <h1 class="text-xl font-bold uppercase tracking-wide text-gray-900">Invoice</h1>
@@ -61,11 +61,15 @@
                             <div>
                                 <h2 class="text-sm font-semibold uppercase text-gray-500">Invoice Details</h2>
                                 <dl class="mt-2 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
-                                    <dt class="text-gray-500">Service Type</dt>
-                                    <dd class="text-right font-medium text-gray-900">{{ formatServiceType(bill.service_type) }}<span v-if="bill.is_manual"> (Manual)</span></dd>
+                                    <dt class="text-gray-500">{{ isManualInvoice ? 'Invoice Type' : 'Service Type' }}</dt>
+                                    <dd class="text-right font-medium text-gray-900">{{ billTypeLabel }}<span v-if="bill.is_manual && !isManualInvoice"> (Manual)</span></dd>
+                                    <template v-if="isManualInvoice && bill.manual_invoice">
+                                        <dt class="text-gray-500">Reference No.</dt>
+                                        <dd class="text-right font-medium text-gray-900">{{ bill.manual_invoice }}</dd>
+                                    </template>
                                     <dt class="text-gray-500">Academic Year</dt>
                                     <dd class="text-right font-medium text-gray-900">{{ bill.academic_year || '-' }}</dd>
-                                    <template v-if="bill.service_type !== 'eims_fee'">
+                                    <template v-if="hasRenewalPeriod">
                                         <dt class="text-gray-500">Started Date</dt>
                                         <dd class="text-right font-medium text-gray-900">{{ formatDate(bill.service_started_date) }}</dd>
                                         <dt class="text-gray-500">Renewal Date</dt>
@@ -144,13 +148,17 @@
                         <div class="mt-10 grid grid-cols-1 gap-8 text-sm text-gray-700 sm:grid-cols-2">
                             <div>
                                 <p class="font-medium text-gray-900">Prepared By</p>
-                                <p class="mt-1">{{ bill.creator.name }}</p>
+                                <p class="mt-1">{{ preparedBy }}</p>
                             </div>
                             <div class="text-left sm:text-right">
                                 <div class="ml-auto mt-8 w-48 border-t border-gray-400 pt-2 sm:mt-0">
                                     Authorized Signature
                                 </div>
                             </div>
+                        </div>
+
+                        <div class="invoice-footer mt-10 border-t border-gray-200 pt-4 text-center text-xs text-gray-500">
+                            Powered By <span class="font-semibold text-gray-700">MSBJbd &amp; SinhaBD</span>
                         </div>
                     </div>
                 </div>
@@ -175,17 +183,18 @@
                                         <p class="mt-1 text-sm text-gray-900">{{ bill.academic_year || '-' }}</p>
                                     </div>
                                     <div>
-                                        <label class="block text-sm font-medium text-gray-700">Service Type</label>
+                                        <label class="block text-sm font-medium text-gray-700">{{ isManualInvoice ? 'Invoice Type' : 'Service Type' }}</label>
                                         <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium"
                                             :class="getServiceTypeClass(bill.service_type)">
-                                            {{ formatServiceType(bill.service_type) }}
+                                            {{ billTypeLabel }}
                                         </span>
+                                        <span v-if="isManualInvoice" class="ml-1 inline-flex items-center rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-medium text-amber-800">Manual</span>
                                     </div>
-                                    <div v-if="bill.service_type !== 'eims_fee'">
+                                    <div v-if="hasRenewalPeriod">
                                         <label class="block text-sm font-medium text-gray-700">Started Date</label>
                                         <p class="mt-1 text-sm text-gray-900">{{ formatDate(bill.service_started_date) }}</p>
                                     </div>
-                                    <div v-if="bill.service_type !== 'eims_fee'">
+                                    <div v-if="hasRenewalPeriod">
                                         <label class="block text-sm font-medium text-gray-700">Renewal Date</label>
                                         <p class="mt-1 text-sm text-gray-900">{{ formatDate(bill.service_renewal_date) }}</p>
                                     </div>
@@ -238,6 +247,10 @@
                                 <div v-if="bill.notes">
                                     <label class="block text-sm font-medium text-gray-700">Notes</label>
                                     <p class="mt-1 text-sm text-gray-900">{{ bill.notes }}</p>
+                                </div>
+                                <div v-if="isManualInvoice && bill.manual_attachment_path">
+                                    <label class="block text-sm font-medium text-gray-700">Attachment</label>
+                                    <a :href="route('bills.attachment', bill.id)" target="_blank" class="mt-1 inline-block text-sm font-medium text-indigo-600 hover:text-indigo-900">{{ bill.manual_attachment_name }}</a>
                                 </div>
                             </div>
                         </div>
@@ -430,6 +443,13 @@ const paymentForm = useForm({
     notes: props.bill.notes || '',
 })
 
+const isManualInvoice = computed(() => props.bill.service_type === 'manual_invoice')
+const hasRenewalPeriod = computed(() => !['eims_fee', 'manual_invoice'].includes(props.bill.service_type))
+const billTypeLabel = computed(() => props.bill.invoice_type_label || formatServiceType(props.bill.service_type))
+const preparedBy = computed(() => {
+    return [props.bill.creator.name, props.bill.creator.designation].filter(Boolean).join(', ')
+})
+
 const remainingAmount = computed(() => {
     return Number(props.bill.amount) - Number(props.bill.paid_amount)
 })
@@ -478,7 +498,7 @@ const invoiceLineItems = computed(() => {
     return [
         {
             description: props.bill.description || formatServiceType(props.bill.service_type),
-            meta: props.service ? getServiceDisplayName(props.service) : '',
+            meta: props.service ? getServiceDisplayName(props.service) : (props.bill.invoice_type_label || ''),
             quantity: 1,
             rate: Number(props.bill.amount || 0),
             amount: Number(props.bill.amount || 0),
@@ -540,7 +560,8 @@ const formatServiceType = (type) => {
         domain: 'Domain',
         hosting: 'Hosting',
         ssl_certificate: 'SSL Certificate',
-        eims_fee: 'EIMS Fee'
+        eims_fee: 'EIMS Fee',
+        manual_invoice: 'Manual Invoice'
     }
     return types[type] || type
 }
@@ -590,7 +611,8 @@ const getServiceTypeClass = (type) => {
         domain: 'bg-blue-100 text-blue-800',
         hosting: 'bg-green-100 text-green-800',
         ssl_certificate: 'bg-purple-100 text-purple-800',
-        eims_fee: 'bg-indigo-100 text-indigo-800'
+        eims_fee: 'bg-indigo-100 text-indigo-800',
+        manual_invoice: 'bg-sky-100 text-sky-800'
     }
     return classes[type] || 'bg-gray-100 text-gray-800'
 }
@@ -630,6 +652,12 @@ const getStatusClass = (status) => {
         visibility: hidden !important;
     }
 
+    /* Hidden but wide elements would make the browser shrink the invoice. */
+    :global(nav),
+    :global(header) {
+        display: none !important;
+    }
+
     .invoice-print-area,
     .invoice-print-area * {
         visibility: visible !important;
@@ -642,6 +670,16 @@ const getStatusClass = (status) => {
         width: 100% !important;
         box-shadow: none !important;
         border-radius: 0 !important;
+    }
+
+    /* Fill the A4 page so the footer sits at the bottom center. */
+    .invoice-body {
+        min-height: 262mm;
+        padding: 0 !important;
+    }
+
+    .invoice-footer {
+        margin-top: auto !important;
     }
 
     .no-print {

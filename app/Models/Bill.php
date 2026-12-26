@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\InvoiceType;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -11,6 +12,11 @@ class Bill extends Model
 {
     use HasFactory;
 
+    /**
+     * Bill types that have no service period and never renew a service.
+     */
+    public const TYPES_WITHOUT_RENEWAL = ['eims_fee', 'manual_invoice'];
+
     protected $fillable = [
         'bill_number',
         'manual_invoice',
@@ -19,6 +25,7 @@ class Bill extends Model
         'manual_attachment_name',
         'client_id',
         'service_type',
+        'invoice_type',
         'service_id',
         'service_started_date',
         'service_renewal_date',
@@ -42,6 +49,10 @@ class Bill extends Model
         'student_summary_year',
         'student_grand_totals',
         'student_summary',
+    ];
+
+    protected $appends = [
+        'invoice_type_label',
     ];
 
     protected $casts = [
@@ -104,6 +115,14 @@ class Bill extends Model
     }
 
     /**
+     * Get the display name of a manual invoice's type
+     */
+    public function getInvoiceTypeLabelAttribute(): ?string
+    {
+        return InvoiceType::LABELS[$this->invoice_type] ?? null;
+    }
+
+    /**
      * Get the remaining amount to be paid
      */
     public function getRemainingAmountAttribute(): float
@@ -162,7 +181,7 @@ class Bill extends Model
     public function renewService(): void
     {
         if (
-            $this->service_type === 'eims_fee'
+            in_array($this->service_type, self::TYPES_WITHOUT_RENEWAL, true)
             || $this->payment_status !== 'paid'
             || ! $this->approved_by
             || $this->service_renewed_at

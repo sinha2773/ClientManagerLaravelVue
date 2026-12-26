@@ -45,7 +45,7 @@ npm run build
 
 ## Users
 
-There is no public registration. Account managers and approvers create users from User Management (`/user-management`). Do not add a `/register` route.
+There is no public registration. Only approvers can create, edit or delete users in User Management (`/user-management`); account managers can view it. `users.designation` is optional and is printed on invoices after the name under "Prepared By". Do not add a `/register` route.
 
 ## Tests
 

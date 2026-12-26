@@ -90,7 +90,7 @@
                         <p class="mt-1 text-sm text-gray-500">
                             Start a bill with {{ client.name }} and the selected fee type prefilled.
                         </p>
-                        <div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                        <div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
                             <Link
                                 v-for="action in billActions"
                                 :key="action.serviceType"
@@ -397,6 +397,7 @@
                                         <option value="hosting">Hosting</option>
                                         <option value="ssl_certificate">SSL</option>
                                         <option value="eims_fee">EIMS Fees</option>
+                                        <option value="manual_invoice">Manual Invoice</option>
                                     </select>
                                 </div>
                             </div>
@@ -419,7 +420,7 @@
                                     <tr v-for="bill in billingHistory.data" :key="bill.id">
                                         <td class="whitespace-nowrap px-4 py-4 text-sm font-medium text-gray-900">{{ bill.bill_number }}</td>
                                         <td class="whitespace-nowrap px-4 py-4 text-sm text-gray-700">{{ bill.academic_year || '-' }}</td>
-                                        <td class="whitespace-nowrap px-4 py-4 text-sm text-gray-700">{{ formatBillingType(bill.service_type) }}</td>
+                                        <td class="whitespace-nowrap px-4 py-4 text-sm text-gray-700">{{ bill.invoice_type_label || formatBillingType(bill.service_type) }}</td>
                                         <td class="whitespace-nowrap px-4 py-4 text-right text-sm font-medium text-gray-900">Tk {{ formatCurrency(bill.amount) }}</td>
                                         <td class="whitespace-nowrap px-4 py-4">
                                             <span
@@ -509,6 +510,7 @@ const billActions = [
     { label: 'Hosting Bill', serviceType: 'hosting', className: 'bg-purple-600 hover:bg-purple-700 focus:ring-purple-500' },
     { label: 'SSL Bill', serviceType: 'ssl_certificate', className: 'bg-emerald-600 hover:bg-emerald-700 focus:ring-emerald-500' },
     { label: 'EIMS Fees Bill', serviceType: 'eims_fee', className: 'bg-indigo-600 hover:bg-indigo-700 focus:ring-indigo-500' },
+    { label: 'Manual Invoice', serviceType: 'manual_invoice', className: 'bg-amber-600 hover:bg-amber-700 focus:ring-amber-500' },
 ];
 
 function applyBillingFilters() {
@@ -525,6 +527,7 @@ function formatBillingType(type) {
         hosting: 'Hosting',
         ssl_certificate: 'SSL',
         eims_fee: 'EIMS Fees',
+        manual_invoice: 'Manual Invoice',
     }[type] || type;
 }
 

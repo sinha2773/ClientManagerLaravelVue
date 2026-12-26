@@ -97,6 +97,7 @@
                                                 </div>
                                                 <div class="ml-4">
                                                     <div class="text-sm font-medium text-gray-900">{{ user.name }}</div>
+                                                    <div v-if="user.designation" class="text-sm text-gray-700">{{ user.designation }}</div>
                                                     <div class="text-sm text-gray-500">ID: {{ user.id }}</div>
                                                 </div>
                                             </div>

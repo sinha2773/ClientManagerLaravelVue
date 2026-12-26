@@ -80,6 +80,7 @@ class UserManagementController extends Controller
 
         $validated = $request->validate([
             'name' => 'required|string|max:255',
+            'designation' => 'nullable|string|max:255',
             'email' => 'required|string|email|max:255|unique:users',
             'password' => 'required|string|min:8|confirmed',
             'user_type' => 'required|in:account_manager,approver',
@@ -88,6 +89,7 @@ class UserManagementController extends Controller
 
         User::create([
             'name' => $validated['name'],
+            'designation' => $validated['designation'] ?? null,
             'email' => $validated['email'],
             'password' => Hash::make($validated['password']),
             'user_type' => $validated['user_type'],
@@ -146,6 +148,7 @@ class UserManagementController extends Controller
 
         $validated = $request->validate([
             'name' => 'required|string|max:255',
+            'designation' => 'nullable|string|max:255',
             'email' => ['required', 'string', 'email', 'max:255', Rule::unique('users')->ignore($userManagement->id)],
             'password' => 'nullable|string|min:8|confirmed',
             'user_type' => 'required|in:account_manager,approver',
@@ -154,6 +157,7 @@ class UserManagementController extends Controller
 
         $updateData = [
             'name' => $validated['name'],
+            'designation' => $validated['designation'] ?? null,
             'email' => $validated['email'],
             'user_type' => $validated['user_type'],
             'is_active' => $validated['is_active'] ?? true,

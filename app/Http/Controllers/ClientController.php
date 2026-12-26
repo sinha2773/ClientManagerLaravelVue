@@ -110,7 +110,7 @@ class ClientController extends Controller
         $academicYears = AcademicYear::options();
         $academicYear = $request->string('academic_year')->toString();
         $billingType = $request->string('billing_type')->toString();
-        $serviceTypes = ['domain', 'hosting', 'ssl_certificate', 'eims_fee'];
+        $serviceTypes = ['domain', 'hosting', 'ssl_certificate', 'eims_fee', 'manual_invoice'];
 
         $academicYear = in_array($academicYear, $academicYears, true) ? $academicYear : '';
         $billingType = in_array($billingType, $serviceTypes, true) ? $billingType : '';
